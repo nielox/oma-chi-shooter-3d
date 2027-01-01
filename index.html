@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Oma Chi Shooter 3D — 100 Levels of Chaos</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- Full-viewport 3D WebGL Canvas Container -->
+  <div id="game-canvas-container" aria-label="3D Game Viewport"></div>
+
+  <!-- Subtle atmospheric vignette (intensifies in Horror Mode) -->
+  <div id="horror-vignette" aria-hidden="true"></div>
+
+  <!-- Pulsing Crimson Spider Hunt Edge-Blood Vignette -->
+  <div id="spider-hunt-vignette" class="spider-hunt-vignette" aria-hidden="true"></div>
+
+  <!-- Tactical ADS Sniper / Holo Scope Overlay (visible when holding Right-Click or Controller LT) -->
+  <div id="ads-scope-overlay" class="ads-scope-overlay" aria-hidden="true">
+    <div class="ads-scope-ring">
+      <span class="ads-tick ads-t1"></span>
+      <span class="ads-tick ads-t2"></span>
+      <span class="ads-tick ads-b1"></span>
+      <span class="ads-tick ads-b2"></span>
+      <span class="ads-tick ads-l1"></span>
+      <span class="ads-tick ads-l2"></span>
+      <span class="ads-tick ads-r1"></span>
+      <span class="ads-tick ads-r2"></span>
+      <span class="ads-center-dot"></span>
+    </div>
+    <div class="ads-scope-label">ADS • PRECISION AIM</div>
+  </div>
+
+  <!-- =========================================================
+       IN-GAME HUD (hidden on Main Menu)
+       ========================================================= -->
+  <div id="hud" class="hidden" aria-live="polite">
+    <!-- Top-Left: Level Badge, Act Badge, Objective Card & Timer -->
+    <div class="hud-top-left">
+      <div class="hud-level-row">
+        <div id="hud-level-badge" class="glass-panel level-badge">
+          <span id="hud-level-num" class="level-pill">LEVEL 1 / 101</span>
+          <span id="hud-level-title" class="level-title">Oma chi's Living Room</span>
+        </div>
+        <div id="hud-act-badge" class="act-badge hidden">ACT I</div>
+        <div id="hud-player-hp" class="glass-panel player-hp-badge" title="Player Health">❤️❤️❤️❤️ 4/4</div>
+        <div id="hud-flight-badge" class="flight-badge hidden">🐉 FLYING • 2×SPACE / 2×A to Land</div>
+      </div>
+
+      <div id="hud-objective" class="glass-panel objective-card">
+        <div class="objective-header">
+          <span class="objective-dot" aria-hidden="true"></span>
+          <span class="objective-label">OBJECTIVE</span>
+        </div>
+        <div id="hud-objective-text" class="objective-text">Explore and stop Oma chi!</div>
+        <div id="hud-sub-objective" class="sub-objective hidden"></div>
+      </div>
+
+      <div id="hud-timer" class="glass-panel timer-pill hidden" role="timer">
+        <span class="timer-icon" aria-hidden="true">⏱️</span>
+        <span id="hud-timer-value" class="timer-value">00:30</span>
+      </div>
+    </div>
+
+    <!-- Top-Right: Coins & Quick Action Buttons -->
+    <div class="hud-top-right">
+      <div id="hud-coins" class="glass-panel coin-pill" title="Your Coins">
+        <span class="coin-icon" aria-hidden="true">🪙</span>
+        <span id="hud-coin-value" class="coin-value">0</span>
+      </div>
+
+      <div id="hud-lan-pill" class="glass-panel lan-hud-pill hidden" title="LAN Co-op Connected">
+        <span class="lan-dot"></span>
+        <span id="hud-lan-text">LAN: Friend</span>
+      </div>
+
+      <div class="hud-quick-actions">
+        <button id="hud-shop-btn" class="hud-action-btn hud-shop-btn" type="button" title="Open Shop (B)">
+          <span class="btn-kbd">B</span>
+          <span>🛒 Shop</span>
+        </button>
+        <button id="hud-levels-btn" class="hud-action-btn" type="button" title="Browse 100 Levels">
+          <span>🗺️ Levels</span>
+        </button>
+        <button id="hud-pause-btn" class="hud-action-btn" type="button" title="Pause Game (ESC)">
+          <span class="btn-kbd">ESC</span>
+          <span>⏸️</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Top-Center: 3-Second Scan Warning & Spider Hunt Alert Pill -->
+    <div id="scan-warning-pill" class="scan-warning-pill hidden" role="alert" aria-live="assertive">
+      <span class="scan-warning-pulse" aria-hidden="true"></span>
+      <span id="scan-warning-text" class="scan-warning-text">👀 OMA CHI IS LOOKING! HIDE!</span>
+    </div>
+
+    <!-- Center: Crosshair, Hitmarker, Stealth Meter & Interact Prompt -->
+    <div class="hud-center" aria-hidden="true">
+      <div id="crosshair" class="crosshair">
+        <span class="ch-line ch-top"></span>
+        <span class="ch-line ch-right"></span>
+        <span class="ch-line ch-bottom"></span>
+        <span class="ch-line ch-left"></span>
+        <span class="ch-dot"></span>
+      </div>
+
+      <div id="hitmarker" class="hitmarker">
+        <span class="hm-arm hm-1"></span>
+        <span class="hm-arm hm-2"></span>
+        <span class="hm-arm hm-3"></span>
+        <span class="hm-arm hm-4"></span>
+      </div>
+
+      <div id="stealth-meter" class="stealth-meter hidden">
+        <div class="stealth-top">
+          <span id="stealth-eye" class="stealth-eye">👁️</span>
+          <span id="stealth-status" class="stealth-status">HIDDEN</span>
+        </div>
+        <div class="stealth-track">
+          <div id="stealth-bar-fill" class="stealth-bar-fill" style="width: 0%;"></div>
+        </div>
+      </div>
+
+      <div id="interact-prompt" class="interact-prompt hidden"></div>
+    </div>
+
+    <!-- Lower-Center: Comic Dialog Banner -->
+    <div class="hud-lower-center">
+      <div id="subtitle-banner" class="subtitle-banner hidden">
+        <div id="subtitle-speaker" class="subtitle-speaker">👵 Oma chi</div>
+        <div id="subtitle-text" class="subtitle-text"></div>
+      </div>
+    </div>
+
+    <!-- Bottom-Center: Weapon Hotbar / Held Item & Compact Controls Bar -->
+    <div class="hud-bottom-center">
+      <div id="held-item-pill" class="held-item-pill hidden">
+        ✋ No Gun — Sneak &amp; Survive!
+      </div>
+
+      <div id="weapon-hotbar" class="weapon-hotbar">
+        <div id="weapon-slots" class="weapon-slots"></div>
+      </div>
+
+      <div id="controls-bar" class="controls-bar">
+        <span><kbd>WASD</kbd> Walk</span>
+        <span class="ctrl-sep">•</span>
+        <span><kbd>Mouse / Drag</kbd> Look</span>
+        <span class="ctrl-sep">•</span>
+        <span><kbd>SPACE</kbd> Jump</span>
+        <span class="ctrl-sep">•</span>
+        <span><kbd>SHIFT</kbd> Sprint</span>
+        <span class="ctrl-sep">•</span>
+        <span><kbd>C</kbd> Crouch</span>
+        <span class="ctrl-sep">•</span>
+        <span><kbd>Click</kbd> Shoot</span>
+        <span class="ctrl-sep">•</span>
+        <span><kbd>Scroll / 1-8</kbd> Switch Gun</span>
+        <span class="ctrl-sep">•</span>
+        <span><kbd>E</kbd> Interact</span>
+        <span class="ctrl-sep">•</span>
+        <span><kbd>B</kbd> Shop</span>
+      </div>
+    </div>
+
+    <!-- Bottom-Left: Touchpad / Drag-Look Helper Pill -->
+    <button
+      id="look-mode-pill"
+      class="look-mode-pill"
+      type="button"
+      title="Click for laptop touchpad & turn tips"
+    >
+      <span class="look-pill-icon">🖱️</span>
+      <span class="look-pill-text">Click to Lock • Drag / Q·E / ◀▶ Turn</span>
+    </button>
+  </div>
+
+  <!-- Global Toast Container (always visible over menus, modals & HUD!) -->
+  <div id="toast-container" class="toast-container toast-global" aria-live="polite"></div>
+
+  <!-- Co-op Spectator Banner (shown when you die while your teammate is still alive!) -->
+  <div id="spectator-banner" class="spectator-banner hidden" role="status">
+    <span class="spec-badge">🎥 SPECTATING</span>
+    <span id="spectator-text">Watching Friend — if they win, you both revive!</span>
+  </div>
+
+  <!-- =========================================================
+       POINTER UNLOCKED BANNER (Non-blocking feel)
+       ========================================================= -->
+  <div id="pointer-overlay" class="pointer-overlay hidden">
+    <div class="pointer-banner glass-panel">
+      <span class="pointer-icon" aria-hidden="true">🎯</span>
+      <span class="pointer-text">
+        Click anywhere to lock mouse &amp; look around (or hold Right-Click / drag on touchpad, <kbd>Q</kbd>/<kbd>E</kbd> to turn)
+      </span>
+      <button id="pointer-resume-btn" class="btn btn-primary btn-sm" type="button">
+        Lock &amp; Resume
+      </button>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       1. MAIN MENU OVERLAY
+       ========================================================= -->
+  <section id="main-menu" class="overlay menu-overlay" aria-label="Main Menu">
+    <div class="menu-bg-burst" aria-hidden="true"></div>
+
+    <div class="menu-shell">
+      <!-- Left Hero Column -->
+      <div class="menu-hero">
+        <div class="menu-eyebrow">
+          <span class="eyebrow-pill">🌟 100 HANDCRAFTED &amp; CHAOTIC 3D LEVELS</span>
+        </div>
+
+        <h1 class="game-logo">
+          <span class="logo-line-1">OMA CHI</span>
+          <span class="logo-line-2">SHOOTER <span class="logo-3d">3D</span></span>
+        </h1>
+
+        <p class="menu-tagline">
+          Outsmart Oma chi &amp; Opa Ruud across 100 wild levels — unlock outrageous guns, silly outfits, sneak missions, pranks, and survive the spider nightmare!
+        </p>
+
+        <div class="menu-portrait-wrap">
+          <div class="portrait-frame">
+            <img
+              id="menu-portrait-img"
+              src="./assets/omachi.jpg"
+              alt="Oma Chi and Opa Ruud"
+              class="portrait-photo"
+            />
+            <div class="portrait-stamp">WANTED</div>
+            <div class="portrait-caption">
+              <span class="caption-main">👵 Oma chi &amp; Opa Ruud 👴</span>
+              <span class="caption-sub">Watch out for the spider legs...</span>
+            </div>
+          </div>
+          <div class="floating-sticker sticker-1">🔫 8 Crazy Guns</div>
+          <div class="floating-sticker sticker-2">👗 6 Outfits</div>
+          <div class="floating-sticker sticker-3">🤝 LAN Co-op!</div>
+        </div>
+      </div>
+
+      <!-- Right Actions & Info Column -->
+      <div class="menu-panel glass-panel">
+        <!-- Live Progress & Coins Header -->
+        <div class="menu-stats-card">
+          <div class="menu-stat-row">
+            <div class="menu-coin-box">
+              <span class="menu-coin-icon">🪙</span>
+              <div>
+                <div class="stat-micro">COINS</div>
+                <div id="menu-coins-value" class="menu-coin-amount">0</div>
+              </div>
+            </div>
+            <div class="menu-level-box">
+              <div class="stat-micro">CAMPAIGN PROGRESS</div>
+              <div id="menu-progress-text" class="menu-progress-label">Level 1 / 101</div>
+              <div id="menu-completed-text" class="menu-completed-sub">0 / 101 Cleared</div>
+            </div>
+          </div>
+          <div class="progress-bar-track">
+            <div id="menu-progress-fill" class="progress-bar-fill" style="width: 0%;"></div>
+          </div>
+          <div class="menu-loadout-strip">
+            <span class="loadout-chip"><span>Weapon:</span> <strong id="menu-loadout-gun">🔫 Shotgun</strong></span>
+            <span class="loadout-chip"><span>Oma chi:</span> <strong id="menu-loadout-outfit">👒 Classic Oma chi</strong></span>
+          </div>
+        </div>
+
+        <!-- Primary Buttons -->
+        <div class="menu-buttons">
+          <button id="btn-play-continue" class="btn btn-play btn-xl" type="button">
+            <span class="btn-play-main">▶ PLAY LEVEL 1</span>
+            <span id="btn-play-sub" class="btn-play-sub">Start the adventure!</span>
+          </button>
+
+          <div class="menu-btn-row">
+            <button id="btn-open-levels" class="btn btn-secondary btn-lg" type="button">
+              <span>🗺️ 100 LEVELS</span>
+            </button>
+            <button id="btn-open-shop" class="btn btn-gold btn-lg" type="button">
+              <span>🛒 SHOP</span>
+              <span id="menu-shop-badge" class="btn-badge">1/6 • 1/6</span>
+            </button>
+          </div>
+          <button id="btn-open-lan" class="btn btn-lan btn-lg" type="button">
+            <span>🤝 LAN CO-OP (PLAY WITH A FRIEND — NO SERVER!)</span>
+            <span id="menu-lan-badge" class="btn-badge">OFFLINE</span>
+          </button>
+        </div>
+
+        <!-- How To Play Quick Card -->
+        <div class="how-to-play-card">
+          <div class="htp-title">🎮 HOW TO PLAY</div>
+          <div class="htp-grid">
+            <div class="htp-item"><kbd>WASD</kbd> Move &amp; <kbd>SHIFT</kbd> Sprint</div>
+            <div class="htp-item"><kbd>SPACE</kbd> Jump &amp; <kbd>C</kbd> Crouch</div>
+            <div class="htp-item"><kbd>Click</kbd> Shoot &amp; <kbd>E</kbd> Interact</div>
+            <div class="htp-item"><kbd>1-5</kbd> Guns &amp; <kbd>B</kbd> Quick Shop</div>
+          </div>
+          <div class="htp-tip">
+            💻 <strong>Touchpad friendly:</strong> Click canvas to lock mouse, OR hold Right-Click / drag to look, and use <kbd>Q</kbd>/<kbd>E</kbd> or <kbd>◀</kbd><kbd>▶</kbd> to turn!
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       2. 100-LEVEL BROWSER MODAL
+       ========================================================= -->
+  <section id="level-select-modal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="levels-modal-title">
+    <div class="modal-card modal-xl glass-panel">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <span class="modal-icon">🗺️</span>
+          <div>
+            <h2 id="levels-modal-title" class="modal-title">100-Level Browser</h2>
+            <p id="level-count-summary" class="modal-subtitle">Showing 100 levels • Jump into any unlocked mission</p>
+          </div>
+        </div>
+        <button id="btn-levels-close" class="btn btn-ghost btn-icon-text" type="button">✕ Back</button>
+      </div>
+
+      <!-- Toolbar: Chapter Tabs, Search, Unlock All Toggle -->
+      <div class="levels-toolbar">
+        <div id="level-chapter-tabs" class="chapter-tabs" role="tablist">
+          <button class="tab-btn active" data-range="all" type="button" role="tab">All</button>
+          <button class="tab-btn" data-range="1-10" type="button" role="tab">1–10 Story</button>
+          <button class="tab-btn" data-range="11-30" type="button" role="tab">11–30</button>
+          <button class="tab-btn" data-range="31-60" type="button" role="tab">31–60</button>
+          <button class="tab-btn" data-range="61-90" type="button" role="tab">61–90</button>
+          <button class="tab-btn" data-range="91-100" type="button" role="tab">91–100 Finale</button>
+        </div>
+
+        <div class="levels-controls-right">
+          <div class="search-box">
+            <span class="search-icon" aria-hidden="true">🔍</span>
+            <input
+              id="level-search"
+              type="text"
+              placeholder="Search level #, title, biome..."
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <button id="level-search-clear" class="search-clear hidden" type="button" aria-label="Clear search">✕</button>
+          </div>
+
+          <label class="toggle-chip" for="toggle-unlock-all-levels">
+            <input id="toggle-unlock-all-levels" type="checkbox" />
+            <span class="toggle-switch" aria-hidden="true"></span>
+            <span class="toggle-label">🔓 Unlock All 100 Levels</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Scrollable 100-Level Grid -->
+      <div class="modal-body levels-body">
+        <div id="level-grid" class="level-grid"></div>
+        <div id="level-grid-empty" class="empty-state hidden">
+          <div class="empty-emoji">🔎</div>
+          <div class="empty-title">No matching levels found</div>
+          <div class="empty-sub">Try clearing your search or choosing "All" chapters.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       3. SHOP MODAL (GUNS + OUTFITS)
+       ========================================================= -->
+  <section id="shop-modal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="shop-modal-title">
+    <div class="modal-card modal-lg glass-panel">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <span class="modal-icon">🛒</span>
+          <div>
+            <h2 id="shop-modal-title" class="modal-title">Oma Chi Shop</h2>
+            <p class="modal-subtitle">Upgrade your arsenal &amp; dress up Oma chi in style!</p>
+          </div>
+        </div>
+
+        <div class="shop-header-right">
+          <div class="coin-pill coin-pill-lg">
+            <span class="coin-icon">🪙</span>
+            <span id="shop-coins-value" class="coin-value">0</span>
+          </div>
+          <button id="btn-shop-close" class="btn btn-ghost btn-icon-text" type="button">✕ Back</button>
+        </div>
+      </div>
+
+      <div class="shop-tabs" role="tablist">
+        <button id="shop-tab-guns" class="shop-tab active" data-tab="guns" type="button" role="tab">
+          <span>🔫 Guns</span>
+          <span id="shop-guns-count" class="tab-count">1 / 8</span>
+        </button>
+        <button id="shop-tab-outfits" class="shop-tab" data-tab="outfits" type="button" role="tab">
+          <span>👗 Oma chi Outfits</span>
+          <span id="shop-outfits-count" class="tab-count">1 / 7</span>
+        </button>
+        <button id="shop-tab-characters" class="shop-tab" data-tab="characters" type="button" role="tab">
+          <span>🧑 Characters</span>
+          <span id="shop-characters-count" class="tab-count">1 / 7</span>
+        </button>
+        <button id="shop-tab-pets" class="shop-tab" data-tab="pets" type="button" role="tab">
+          <span>🐾 Pets</span>
+          <span id="shop-pets-count" class="tab-count">0 / 8</span>
+        </button>
+      </div>
+
+      <div class="modal-body shop-body">
+        <div id="shop-grid" class="shop-grid"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       4. PAUSE MODAL
+       ========================================================= -->
+  <section id="pause-modal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pause-modal-title">
+    <div class="modal-card modal-sm glass-panel">
+      <div class="modal-header modal-header-center">
+        <div>
+          <h2 id="pause-modal-title" class="modal-title">⏸️ Game Paused</h2>
+          <p id="pause-level-label" class="modal-subtitle">Level 1 / 101</p>
+        </div>
+      </div>
+
+      <div class="pause-actions">
+        <button id="btn-pause-resume" class="btn btn-play btn-lg" type="button">▶ Resume Game</button>
+        <div class="pause-btn-grid">
+          <button id="btn-pause-restart" class="btn btn-secondary" type="button">🔄 Restart Level</button>
+          <button id="btn-pause-shop" class="btn btn-gold" type="button">🛒 Open Shop</button>
+          <button id="btn-pause-levels" class="btn btn-secondary" type="button">🗺️ Choose Level</button>
+          <button id="btn-pause-lan" class="btn btn-lan" type="button">🤝 LAN Co-op</button>
+          <button id="btn-pause-menu" class="btn btn-ghost" type="button">🏠 Main Menu</button>
+        </div>
+      </div>
+
+      <div class="settings-box">
+        <div class="settings-heading">⚙️ SETTINGS</div>
+
+        <div class="setting-row">
+          <div class="setting-label-row">
+            <label for="slider-sensitivity">Mouse / Touchpad Sensitivity</label>
+            <span id="val-sensitivity" class="setting-val">1.00x</span>
+          </div>
+          <input id="slider-sensitivity" type="range" min="0.3" max="2.5" step="0.05" value="1.0" />
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-label-row">
+            <label for="slider-volume">Master Volume</label>
+            <span id="val-volume" class="setting-val">75%</span>
+          </div>
+          <input id="slider-volume" type="range" min="0" max="1" step="0.01" value="0.75" />
+        </div>
+
+        <div class="setting-toggle-row">
+          <label class="toggle-chip toggle-chip-full" for="toggle-unlock-all-pause">
+            <input id="toggle-unlock-all-pause" type="checkbox" />
+            <span class="toggle-switch" aria-hidden="true"></span>
+            <span class="toggle-label">🔓 Unlock All 100 Levels</span>
+          </label>
+        </div>
+
+        <div class="reset-save-area">
+          <button id="btn-reset-save" class="btn btn-danger-outline btn-sm" type="button">
+            🗑️ Reset Save Data
+          </button>
+          <div id="reset-confirm-row" class="reset-confirm-row hidden">
+            <span class="reset-warn-text">Erase all coins, guns &amp; progress?</span>
+            <div class="reset-confirm-btns">
+              <button id="btn-reset-confirm" class="btn btn-danger btn-sm" type="button">Yes, Reset</button>
+              <button id="btn-reset-cancel" class="btn btn-ghost btn-sm" type="button">Cancel</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       5. LEVEL COMPLETE MODAL
+       ========================================================= -->
+  <section id="level-complete-modal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="complete-headline">
+    <div id="complete-confetti" class="confetti-burst" aria-hidden="true"></div>
+    <div class="modal-card modal-md glass-panel complete-card">
+      <div class="complete-trophy">🏆</div>
+      <div id="complete-level-badge" class="complete-badge">LEVEL 1 CLEARED!</div>
+      <h2 id="complete-headline" class="complete-headline">VICTORY!</h2>
+      <p id="complete-level-title" class="complete-level-title">Oma chi's Living Room</p>
+      <div id="complete-replay-note" class="replay-pill hidden">
+        🔁 Replay Clear — Full coin reward was already claimed!
+      </div>
+
+      <div class="reward-breakdown">
+        <div class="reward-row">
+          <span class="reward-label">Base Level Reward</span>
+          <span id="complete-base-coins" class="reward-amount">+1,000 🪙</span>
+        </div>
+        <div id="complete-bonus-row" class="reward-row reward-row-bonus hidden">
+          <span id="complete-bonus-label" class="reward-label">⭐ First-Try Bonus!</span>
+          <span id="complete-bonus-coins" class="reward-amount">+500 🪙</span>
+        </div>
+        <div class="reward-divider"></div>
+        <div class="reward-row reward-row-total">
+          <span class="reward-label">New Coin Balance</span>
+          <span id="complete-total-coins" class="reward-total">🪙 1,000</span>
+        </div>
+      </div>
+
+      <div class="complete-actions">
+        <button id="btn-complete-next" class="btn btn-play btn-xl" type="button">
+          Next Level →
+        </button>
+        <div class="complete-sub-actions">
+          <button id="btn-complete-shop" class="btn btn-gold" type="button">🛒 Visit Shop</button>
+          <button id="btn-complete-replay" class="btn btn-secondary" type="button">🔄 Replay</button>
+          <button id="btn-complete-levels" class="btn btn-ghost" type="button">🗺️ Level Select</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       6. LEVEL FAIL MODAL
+       ========================================================= -->
+  <section id="level-fail-modal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="fail-title">
+    <div class="modal-card modal-sm glass-panel fail-card">
+      <div id="fail-emoji" class="fail-emoji">💀</div>
+      <div class="fail-kicker">MISSION FAILED</div>
+      <h2 id="fail-title" class="fail-title">Caught by Oma chi!</h2>
+      <p id="fail-reason" class="fail-reason">She spotted you before you could finish the mission!</p>
+
+      <div class="fail-actions">
+        <button id="btn-fail-retry" class="btn btn-danger btn-xl" type="button">
+          🔄 Try Again <span class="btn-kbd btn-kbd-lg">R</span>
+        </button>
+        <div class="fail-sub-actions">
+          <button id="btn-fail-levels" class="btn btn-secondary" type="button">🗺️ Level Select</button>
+          <button id="btn-fail-shop" class="btn btn-gold" type="button">🛒 Shop</button>
+        </div>
+        <button id="btn-fail-menu" class="btn btn-ghost btn-sm" type="button">🏠 Main Menu</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       7. LEVEL 8 PRANK CHOICE MODAL
+       ========================================================= -->
+  <section id="prank-choice-modal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="prank-title">
+    <div class="modal-card modal-lg glass-panel prank-card">
+      <div class="prank-header">
+        <span class="prank-badge">😈 LEVEL 8 PRANK TIME!</span>
+        <h2 id="prank-title" class="prank-title">Choose Your Bucket!</h2>
+        <p class="prank-subtitle">Oma chi walked right underneath! Pick what you're dumping on her head:</p>
+      </div>
+
+      <div class="prank-choices">
+        <button id="btn-prank-water" class="prank-option prank-water" type="button">
+          <div class="prank-visual">
+            <span class="prank-icon">💧</span>
+            <span class="prank-splash-ring"></span>
+          </div>
+          <div class="prank-option-title">Throw Water Bucket</div>
+          <div class="prank-option-desc">Splash Oma chi with icy water...</div>
+          <div class="prank-cta">SPLASH HER! →</div>
+        </button>
+
+        <button id="btn-prank-slime" class="prank-option prank-slime" type="button">
+          <div class="prank-visual">
+            <span class="prank-icon">🟢</span>
+            <span class="prank-splash-ring"></span>
+          </div>
+          <div class="prank-option-title">Throw Slime Bucket</div>
+          <div class="prank-option-desc">Dump radioactive neon green slime on her...</div>
+          <div class="prank-cta">SLIME HER! →</div>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       8. LEVEL 4 BARBER MINI-GAME OVERLAY CONTAINER
+       ========================================================= -->
+  <div id="barber-overlay" class="overlay hidden"></div>
+
+  <!-- =========================================================
+       9. ULTRA-SCARY JUMPSCARE OVERLAY
+       ========================================================= -->
+  <div id="jumpscare-overlay" class="jumpscare-overlay hidden" aria-hidden="true">
+    <div class="jumpscare-strobe"></div>
+
+    <!-- Chromatic Red/Cyan Double-Vision Ghost Layer -->
+    <img
+      id="jumpscare-ghost"
+      src="./assets/omachi-jumpscare.png"
+      alt=""
+      class="jumpscare-ghost"
+    />
+
+    <!-- Primary Exploding Jumpscare Face -->
+    <img
+      id="jumpscare-img"
+      src="./assets/omachi-jumpscare.png"
+      alt="Creepy Oma Chi"
+      class="jumpscare-img"
+    />
+
+    <!-- 8 Sharp Animated Spider-Leg Claws Snapping Inward From All 4 Edges -->
+    <div id="jumpscare-claws" class="jumpscare-claws">
+      <!-- Left Edge (2 Claws) -->
+      <div class="spider-claw claw-1">
+        <svg viewBox="0 0 320 120" preserveAspectRatio="none" class="spider-claw-svg">
+          <path d="M0,30 L114,14 L126,0 L138,20 L212,38 L224,25 L232,42 L320,62 L224,68 L204,88 L194,70 L114,58 L84,82 L74,64 L0,86 Z" fill="#040102" stroke="#991b1b" stroke-width="2.5" stroke-linejoin="miter" />
+          <path d="M6,42 L114,24 L214,46 L306,62" fill="none" stroke="#ef4444" stroke-width="2" stroke-opacity="0.72" />
+        </svg>
+      </div>
+      <div class="spider-claw claw-2">
+        <svg viewBox="0 0 320 120" preserveAspectRatio="none" class="spider-claw-svg flip-y">
+          <path d="M0,30 L114,14 L126,0 L138,20 L212,38 L224,25 L232,42 L320,62 L224,68 L204,88 L194,70 L114,58 L84,82 L74,64 L0,86 Z" fill="#040102" stroke="#991b1b" stroke-width="2.5" stroke-linejoin="miter" />
+          <path d="M6,42 L114,24 L214,46 L306,62" fill="none" stroke="#ef4444" stroke-width="2" stroke-opacity="0.72" />
+        </svg>
+      </div>
+
+      <!-- Right Edge (2 Claws) -->
+      <div class="spider-claw claw-3">
+        <svg viewBox="0 0 320 120" preserveAspectRatio="none" class="spider-claw-svg flip-x">
+          <path d="M0,30 L114,14 L126,0 L138,20 L212,38 L224,25 L232,42 L320,62 L224,68 L204,88 L194,70 L114,58 L84,82 L74,64 L0,86 Z" fill="#040102" stroke="#991b1b" stroke-width="2.5" stroke-linejoin="miter" />
+          <path d="M6,42 L114,24 L214,46 L306,62" fill="none" stroke="#ef4444" stroke-width="2" stroke-opacity="0.72" />
+        </svg>
+      </div>
+      <div class="spider-claw claw-4">
+        <svg viewBox="0 0 320 120" preserveAspectRatio="none" class="spider-claw-svg flip-xy">
+          <path d="M0,30 L114,14 L126,0 L138,20 L212,38 L224,25 L232,42 L320,62 L224,68 L204,88 L194,70 L114,58 L84,82 L74,64 L0,86 Z" fill="#040102" stroke="#991b1b" stroke-width="2.5" stroke-linejoin="miter" />
+          <path d="M6,42 L114,24 L214,46 L306,62" fill="none" stroke="#ef4444" stroke-width="2" stroke-opacity="0.72" />
+        </svg>
+      </div>
+
+      <!-- Top Edge (2 Claws) -->
+      <div class="spider-claw claw-5">
+        <svg viewBox="0 0 320 120" preserveAspectRatio="none" class="spider-claw-svg">
+          <path d="M0,30 L114,14 L126,0 L138,20 L212,38 L224,25 L232,42 L320,62 L224,68 L204,88 L194,70 L114,58 L84,82 L74,64 L0,86 Z" fill="#040102" stroke="#991b1b" stroke-width="2.5" stroke-linejoin="miter" />
+          <path d="M6,42 L114,24 L214,46 L306,62" fill="none" stroke="#ef4444" stroke-width="2" stroke-opacity="0.72" />
+        </svg>
+      </div>
+      <div class="spider-claw claw-6">
+        <svg viewBox="0 0 320 120" preserveAspectRatio="none" class="spider-claw-svg flip-y">
+          <path d="M0,30 L114,14 L126,0 L138,20 L212,38 L224,25 L232,42 L320,62 L224,68 L204,88 L194,70 L114,58 L84,82 L74,64 L0,86 Z" fill="#040102" stroke="#991b1b" stroke-width="2.5" stroke-linejoin="miter" />
+          <path d="M6,42 L114,24 L214,46 L306,62" fill="none" stroke="#ef4444" stroke-width="2" stroke-opacity="0.72" />
+        </svg>
+      </div>
+
+      <!-- Bottom Edge (2 Claws) -->
+      <div class="spider-claw claw-7">
+        <svg viewBox="0 0 320 120" preserveAspectRatio="none" class="spider-claw-svg flip-y">
+          <path d="M0,30 L114,14 L126,0 L138,20 L212,38 L224,25 L232,42 L320,62 L224,68 L204,88 L194,70 L114,58 L84,82 L74,64 L0,86 Z" fill="#040102" stroke="#991b1b" stroke-width="2.5" stroke-linejoin="miter" />
+          <path d="M6,42 L114,24 L214,46 L306,62" fill="none" stroke="#ef4444" stroke-width="2" stroke-opacity="0.72" />
+        </svg>
+      </div>
+      <div class="spider-claw claw-8">
+        <svg viewBox="0 0 320 120" preserveAspectRatio="none" class="spider-claw-svg">
+          <path d="M0,30 L114,14 L126,0 L138,20 L212,38 L224,25 L232,42 L320,62 L224,68 L204,88 L194,70 L114,58 L84,82 L74,64 L0,86 Z" fill="#040102" stroke="#991b1b" stroke-width="2.5" stroke-linejoin="miter" />
+          <path d="M6,42 L114,24 L214,46 L306,62" fill="none" stroke="#ef4444" stroke-width="2" stroke-opacity="0.72" />
+        </svg>
+      </div>
+    </div>
+
+    <!-- Gritty Horror Scanlines, Cracked Lens & Bloody Crimson Vignette -->
+    <div id="jumpscare-static" class="jumpscare-static">
+      <svg class="jumpscare-cracks" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
+        <g stroke="rgba(255, 235, 235, 0.52)" stroke-width="2.4" fill="none" stroke-linecap="round">
+          <polyline points="500,500 440,390 360,250 210,80 90,0" />
+          <polyline points="500,500 570,375 680,220 840,65 960,0" />
+          <polyline points="500,500 635,465 810,415 1000,360" />
+          <polyline points="500,500 615,590 770,735 940,930 1000,1000" />
+          <polyline points="500,500 465,645 415,820 355,1000" />
+          <polyline points="500,500 355,565 190,640 0,720" />
+          <polyline points="500,500 340,455 160,395 0,340" />
+          <polyline points="440,390 520,335 570,375 635,465 615,590 465,645 355,565 340,455 440,390" />
+          <polyline points="360,250 510,190 680,220 810,415 770,735 415,820 190,640 160,395 360,250" stroke-opacity="0.34" stroke-width="1.6" />
+        </g>
+        <g stroke="rgba(220, 38, 38, 0.65)" stroke-width="1.6" fill="none">
+          <polyline points="504,503 444,393 364,253 214,83" />
+          <polyline points="504,503 574,378 684,223 844,68" />
+          <polyline points="504,503 619,593 774,738 944,933" />
+          <polyline points="504,503 359,568 194,643 4,723" />
+        </g>
+      </svg>
+    </div>
+    <div class="jumpscare-vignette"></div>
+  </div>
+
+  <!-- =========================================================
+       10. LEVEL 100 WHITE LIGHT ESCAPE FINALE
+       ========================================================= -->
+  <section id="white-light-overlay" class="white-light-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="finale-title">
+    <div id="white-light-flash" class="white-light-flash" aria-hidden="true"></div>
+    <div class="white-light-rays" aria-hidden="true"></div>
+
+    <div id="white-light-content" class="white-light-content">
+      <div class="finale-badge">✨ LEVEL 100 COMPLETE ✨</div>
+      <h1 id="finale-title" class="finale-title">You put Oma chi in the oven! 🔥</h1>
+      <p class="finale-subtitle">
+        DING!! You escaped the graveyard, stunned Oma chi, and shoved her straight into the Giant Kitchen Oven! Ultimate Legend status achieved!
+      </p>
+
+      <div class="finale-stats-grid">
+        <div class="finale-stat">
+          <span class="finale-stat-icon">🏆</span>
+          <span id="finale-stat-levels" class="finale-stat-value">101 / 101</span>
+          <span class="finale-stat-label">Levels Completed</span>
+        </div>
+        <div class="finale-stat">
+          <span class="finale-stat-icon">🪙</span>
+          <span id="finale-stat-coins" class="finale-stat-value">0</span>
+          <span class="finale-stat-label">Total Coins Earned</span>
+        </div>
+        <div class="finale-stat">
+          <span class="finale-stat-icon">🔫</span>
+          <span id="finale-stat-guns" class="finale-stat-value">1 / 8</span>
+          <span class="finale-stat-label">Guns Unlocked</span>
+        </div>
+        <div class="finale-stat">
+          <span class="finale-stat-icon">👗</span>
+          <span id="finale-stat-outfits" class="finale-stat-value">1 / 7</span>
+          <span id="finale-stat-outfits-label" class="finale-stat-label">Outfits Unlocked</span>
+        </div>
+      </div>
+
+      <div class="finale-actions">
+        <button id="btn-finale-restart" class="btn btn-play btn-xl" type="button">
+          🔄 Restart from Level 1
+        </button>
+        <div class="finale-sub-actions">
+          <button id="btn-finale-levels" class="btn btn-finale-sec" type="button">🗺️ Level Select</button>
+          <button id="btn-finale-shop" class="btn btn-gold" type="button">🛒 Shop</button>
+          <button id="btn-finale-menu" class="btn btn-finale-ghost" type="button">🏠 Main Menu</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       11. SERVERLESS LAN CO-OP MODAL (WebRTC Peer-to-Peer)
+       ========================================================= -->
+  <section id="lan-modal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="lan-modal-title">
+    <div class="modal-card modal-md glass-panel lan-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="lan-modal-title" class="modal-title">🤝 Serverless LAN Co-op</h2>
+          <p class="modal-subtitle">Play together on the same Wi-Fi / LAN directly in the browser — ZERO server needed!</p>
+        </div>
+        <button id="btn-lan-close" class="btn btn-ghost btn-icon-text" type="button">✕ Back</button>
+      </div>
+
+      <div class="lan-status-bar">
+        <span id="lan-status-badge" class="lan-badge offline">⚪ Not Connected</span>
+        <div class="lan-name-wrap">
+          <label for="lan-player-name">Your Name:</label>
+          <input id="lan-player-name" type="text" maxlength="16" value="Player" placeholder="Your name..." />
+        </div>
+      </div>
+      <div id="lan-feedback-msg" class="lan-feedback hidden"></div>
+
+      <div id="lan-connected-panel" class="lan-connected-panel hidden">
+        <p class="lan-connected-msg">🟢 You are connected over LAN! Your friend will appear right beside you in 3D, share shots, and play levels together!</p>
+        <div class="lan-connected-actions">
+          <button id="btn-lan-play-now" class="btn btn-play" type="button">▶ Jump Into Game Together!</button>
+          <button id="btn-lan-disconnect" class="btn btn-danger" type="button">Disconnect</button>
+        </div>
+      </div>
+
+      <div id="lan-setup-panel">
+        <div class="lan-two-col">
+          <!-- HOST CARD -->
+          <div class="lan-step lan-big-box">
+            <div class="lan-step-title">📡 Host Game (Player 1)</div>
+            <p class="lan-hint">Click Host to get a 4-digit code for your friend:</p>
+            <button id="btn-lan-host-room" class="btn btn-play btn-lg" type="button">📡 Host Room (Get 4-Digit Code)</button>
+            <div id="lan-room-code-wrap" class="lan-code-box hidden">
+              <div class="lan-code-label">SHARE THIS 4-DIGIT CODE:</div>
+              <div id="lan-room-code-display" class="lan-code-digits">----</div>
+              <div class="lan-code-sub">Waiting for friend to join...</div>
+            </div>
+          </div>
+
+          <!-- JOIN CARD -->
+          <div class="lan-step lan-big-box">
+            <div class="lan-step-title">🔗 Join Friend (Player 2)</div>
+            <p class="lan-hint">Type your friend's 4-digit code below:</p>
+            <input id="lan-join-code-input" class="lan-code-input" type="text" inputmode="numeric" maxlength="6" placeholder="e.g. 4829" />
+            <button id="btn-lan-join-room" class="btn btn-gold btn-lg" type="button">⚡ Join Room!</button>
+          </div>
+        </div>
+
+        <div class="lan-same-device-bar">
+          <span>Testing in 2 tabs on the same PC?</span>
+          <button id="btn-lan-same-device" class="btn btn-ghost" type="button">⚡ Instant Same-PC Tab Pair</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Bundled PeerJS for instant 4-digit room codes + Standalone Game Bundle -->
+  <script src="./lib/peerjs.min.js"></script>
+  <script src="./game.bundle.js"></script>
+  <!-- Very, very, very tiny secret cube at bottom-left corner of the screen! -->
+  <button id="secret-dragon-cube" class="secret-dragon-cube" type="button" title="?" aria-label="Secret"></button>
+
+  <!-- Secret Code Modal -->
+  <div id="secret-code-modal" class="secret-code-modal hidden" role="dialog" aria-modal="true">
+    <div class="secret-code-card glass-panel">
+      <h3>✨ Secret Code</h3>
+      <p>Enter the secret code:</p>
+      <input id="secret-code-input" type="text" placeholder="Enter code..." autocomplete="off" />
+      <div class="secret-code-actions">
+        <button id="btn-secret-redeem" class="btn btn-gold" type="button">Redeem</button>
+        <button id="btn-secret-close" class="btn btn-secondary" type="button">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Fullscreen Video Cinema Modal (Level 101 Ending Video & Non-Skippable 10x Ad Player!) -->
+  <div id="video-cinema-modal" class="video-cinema-modal hidden" role="dialog" aria-modal="true">
+    <div class="video-cinema-header">
+      <span id="video-cinema-badge" class="video-cinema-badge">📺 SPONSORED AD • NO SKIPPING!</span>
+      <span id="video-cinema-timer" class="video-cinema-timer">00s left</span>
+    </div>
+    <video id="video-cinema-player" class="video-cinema-player" playsinline disablepictureinpicture controlslist="nodownload noplaybackrate nofullscreen"></video>
+    <div id="video-cinema-footer" class="video-cinema-footer">
+      <span id="video-cinema-status">Watch the full video to continue — skipping &amp; fast-forwarding disabled!</span>
+      <button id="btn-video-continue" class="btn btn-gold hidden" type="button">Continue ▶</button>
+    </div>
+  </div>
+
+  <!-- Glowing Controller Virtual Cursor for 100% Mouse-Free Menu Navigation -->
+  <div id="gp-cursor" class="gp-cursor hidden" aria-hidden="true"></div>
+
+</body>
+</html>
